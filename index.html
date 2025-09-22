@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Affitti Studenti Padova</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/map.css">
+    <!-- Aggiungiamo un parametro di versione per invalidare la cache del browser e
+         garantire che le modifiche al file card.css vengano sempre caricate. -->
+    <link rel="stylesheet" href="css/card.css?v=agentmod2">
+    <link rel="stylesheet" href="css/panels.css">
+    <link rel="stylesheet" href="css/modal.css">
+    <link rel="stylesheet" href="css/carousel.css">
+    <link rel="stylesheet" href="css/loader.css">
+    <link rel="stylesheet" href="css/toast.css">
+</head>
+<body>
+
+<div id="map"></div>
+
+    <!-- Bande bianche superiore e inferiore -->
+    <!-- Top band: contiene i filtri principali che influenzano le card dello swipe -->
+    <div id="top-band">
+        <!-- Nome del sito sulla sinistra -->
+        <div id="site-name">UniDomus</div>
+        <!-- Contenitore dei filtri (incluso il prezzo) -->
+        <div id="card-filters-container">
+            <!-- Filtro prezzo: due slider per min e max raggruppati sotto un'unica etichetta -->
+            <div class="price-filter-group">
+                <label id="card-price-label">Prezzo: <span id="card-price-value">200–800</span>€</label>
+                <div class="double-slider">
+                    <input type="range" id="card-min-price" min="200" max="800" value="200" step="10">
+                    <input type="range" id="card-max-price" min="200" max="800" value="800" step="10">
+                </div>
+            </div>
+
+            <!-- Selezione del genere dell'alloggio: un'unica pillola con menù a tendina -->
+            <div class="filter-box">
+                <select id="card-gender-select">
+                    <!-- Placeholder che mostra l'etichetta del filtro. È disabilitato e non selezionabile. -->
+                    <option value="">Genere</option>
+                    <option value="Maschi">Maschi</option>
+                    <option value="Femmine">Femmine</option>
+                    <option value="Misto">Misto</option>
+                </select>
+            </div>
+
+            <!-- Selezione della facoltà: un'unica pillola con menù a tendina -->
+            <div class="filter-box">
+                <select id="card-faculty-select">
+                    <option value="">Facoltà</option>
+                    <option value="Ingegneria">Ingegneria</option>
+                    <option value="Economia">Economia</option>
+                    <option value="Giurisprudenza">Giurisprudenza</option>
+                    <option value="Medicina">Medicina</option>
+                    <option value="Psicologia">Psicologia</option>
+                    <option value="Lettere e Filosofia">Lettere e Filosofia</option>
+                    <option value="Scienze">Scienze</option>
+                </select>
+            </div>
+
+            <!-- Selezione del tipo di alloggio: un'unica pillola con menù a tendina -->
+            <div class="filter-box">
+                <select id="card-type-select">
+                    <option value="">Tipo</option>
+                    <option value="Stanza Singola">Stanza Singola</option>
+                    <option value="Stanza Doppia">Stanza Doppia</option>
+                    <option value="Monolocale">Monolocale</option>
+                    <option value="Appartamento">Appartamento</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extra band: nuova riga di filtri specifici -->
+    <div id="extra-band">
+        <div id="extra-filters-container">
+            <!-- Filtro Fumatori: gestito come tag toggle -->
+            <div class="tag-toggle" id="tag-smokers" role="button" aria-pressed="false">
+                <span class="tag-label">Fumatori</span>
+                <span class="tag-plus">+</span>
+            </div>
+            <!-- Tipo di contratto -->
+            <div class="filter-box">
+                <label for="card-contract-select" class="visually-hidden">Tipo di contratto</label>
+                <select id="card-contract-select">
+                    <option value="">Contratto</option>
+                    <option value="4+4">4+4</option>
+                    <option value="Transitorio">Transitorio</option>
+                    <option value="Studenti">Studenti</option>
+                    <option value="Altro">Altro</option>
+                </select>
+            </div>
+            <!-- Filtro Vegani: gestito come tag toggle -->
+            <div class="tag-toggle" id="tag-vegan" role="button" aria-pressed="false">
+                <span class="tag-label">Vegani</span>
+                <span class="tag-plus">+</span>
+            </div>
+            <!-- Parcheggio auto -->
+            <div class="filter-box">
+                <label for="card-parking-select" class="visually-hidden">Parcheggio auto</label>
+                <select id="card-parking-select">
+                    <option value="">Parcheggio</option>
+                    <option value="Nessuno">Nessuno</option>
+                    <option value="In strada">In strada</option>
+                    <option value="Posto auto">Posto auto</option>
+                    <option value="Box">Box</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom band: decorativa -->
+    <div id="bottom-band"></div>
+
+<div class="top-right-controls">
+    <button id="favorites-btn" class="top-btn top-btn-icon">❤️</button>
+    <button id="menu-btn" class="top-btn top-btn-icon menu-dots">⋮</button>
+    <div id="menu-dropdown" class="menu-dropdown-content">
+        <a href="#" id="settings-btn">Impostazioni</a>
+        <a href="#" id="account-btn">Account</a>
+    </div>
+</div>
+
+<button id="filter-btn" class="top-btn filter-left-btn">🔍</button>
+
+<div id="toast-container"></div>
+
+<div class="side-panel left filter-panel" id="filter-panel">
+    <!-- Filtro prezzo per la ricerca all'interno del pannello annunci -->
+    <!-- Rimosso il doppio slider di ricerca dal pannello laterale.
+         Ora il prezzo viene filtrato esclusivamente tramite la barra
+         principale nella banda superiore. -->
+    <h3>Annunci</h3>
+    <div class="panel-content houses-content">
+        <ul id="listings-list"></ul>
+    </div>
+</div>
+
+<div class="side-panel right" id="favorites-panel">
+    <span class="close-btn" id="close-favorites">&times;</span>
+    <h3>Preferiti</h3>
+    <div class="panel-content">
+        <ul id="favorites-list"></ul>
+    </div>
+</div>
+
+<div class="side-panel left" id="account-panel">
+    <span class="close-btn" id="close-account">&times;</span>
+    <h3>Account</h3>
+    <div class="panel-content">
+        <h4>Ciao, Utente!</h4>
+        <p>Qui potresti vedere le tue informazioni personali e gestire il tuo account.</p>
+        <button id="logout-btn">Esci</button>
+    </div>
+</div>
+
+<div class="side-panel left" id="settings-panel">
+    <span class="close-btn" id="close-settings">&times;</span>
+    <h3>Impostazioni</h3>
+    <div class="panel-content">
+        <h4>Modalità Scura</h4>
+        <button id="theme-btn">Attiva modalità scura</button>
+    </div>
+</div>
+
+<div class="card-container" id="card-container">
+    <button id="rewind-btn" class="top-btn rewind-btn">↩️</button>
+</div>
+
+<div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-content">
+        <span id="close-modal" aria-label="Chiudi">&times;</span>
+        <div id="modal-body">
+            <h2 id="modal-title">Dettagli Annuncio</h2>
+        </div>
+    </div>
+</div>
+
+<div id="loader" class="loader-overlay">
+    <div class="loader-spinner"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<script src="data.js" defer></script>
+<script src="js/data-manager.js" defer></script>
+<script src="js/card-renderer.js" defer></script>
+<script src="js/map.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/main.js" defer></script>
+
+</body>
+</html>
